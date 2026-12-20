@@ -22,8 +22,12 @@
     "url": "git+https://github.com/tuhinatha/keycloak-react.git"
   },
   "scripts": {
-    "test": "echo TESTS PASSED",
-    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p .",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "prepublishOnly": "npm run build",
     "version-packages": "changeset version && npm install --package-lock-only",
     "release": "npm run build && changeset publish"
@@ -42,11 +46,17 @@
     "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@changesets/cli": "^3.2.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
