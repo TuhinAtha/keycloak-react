@@ -1,5 +1,11 @@
 # @tuhinatha/keycloak-react
 
+## 0.1.1
+
+### Patch Changes
+
+- 9e29f57: Clarify which version the upgrade notes in the README refer to.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@tuhinatha/keycloak-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components",
   "type": "module",
   "main": "dist/index.js",
