@@ -1,32 +1,31 @@
-name: Check on pull request
+name: Checks
 
 on:
   pull_request:
-    types: [open, synchronize]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   checks:
     runs-on: ubuntu-latest
-
     steps:
-    - name: "Checkout"
-      uses: actions/checkout@v3
-      with:
-        fetch-depth: 0
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    # Setup .npmrc file to publish to npm
-    - name: "Use NodeJS 16.15.0"
-      uses: actions/setup-node@v3
-      with:
-        node-version: '16.15.0'
-        registry-url: 'https://npm.pkg.github.com'
-        # Defaults to the user or organization that owns the workflow file
-        scope: '@tuhinatha'
-    
-    - name: "Setup npm"
-      run: |
-        npm ci
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
 
-    - name: "Run tests"
-      run: |
-        npm run test
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test

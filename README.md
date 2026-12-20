@@ -19,11 +19,25 @@ The token needs the `read:packages` scope. Then install:
 npm install @tuhinatha/keycloak-react
 ```
 
-`react` and `react-dom` (version 17 or 18) are peer dependencies, so your app provides them.
+`react` and `react-dom` (version 17, 18 or 19) are peer dependencies, so your app provides them.
+
+The package is ESM-only, like `keycloak-js` 26, which it's built on. Bundlers such as Vite and webpack handle that without any setup. If your tests run in Jest, tell it to transform both packages, for example with `transformIgnorePatterns: ['/node_modules/(?!(@tuhinatha/keycloak-react|keycloak-js)/)']`.
 
 ## Configure Keycloak
 
-`KeycloakProvider` creates its Keycloak client with no options. `keycloak-js` then loads its settings from `keycloak.json`, fetched relative to the page. For most apps, put the file in your public folder so it's served from the site root:
+Pass your Keycloak settings to `KeycloakProvider` with the `config` prop, either as an object:
+
+```tsx
+<KeycloakProvider
+  config={{
+    url: 'https://auth.example.com',
+    realm: 'my-realm',
+    clientId: 'my-client-id',
+  }}
+>
+```
+
+or as the URL of a JSON file, such as `config="/keycloak.json"`, where the file looks like this:
 
 ```json
 {
@@ -33,7 +47,9 @@ npm install @tuhinatha/keycloak-react
 }
 ```
 
-`resource` is the client ID. Configure the client in Keycloak as a public client, with your app's URL in its valid redirect URIs and web origins.
+In the file, `resource` is the client ID. The provider reads `config` once, when it mounts, so changing the prop later has no effect.
+
+In Keycloak, set the client up as a public client, with your app's URL in its valid redirect URIs and web origins.
 
 ## Usage
 
@@ -52,7 +68,7 @@ const Profile = () => {
 }
 
 const App = () => (
-  <KeycloakProvider>
+  <KeycloakProvider config="/keycloak.json">
     <Profile />
   </KeycloakProvider>
 )
@@ -73,9 +89,9 @@ fetch('/api/data', {
 
 ## API
 
-### `<KeycloakProvider>`
+### `<KeycloakProvider config={...}>`
 
-On mount, it starts Keycloak with `onLoad: 'check-sso'` and PKCE (`S256`).
+`config` (required) is a `KeycloakConfig` object or the URL of a JSON config file. On mount, the provider starts Keycloak with `onLoad: 'check-sso'` and PKCE (`S256`).
 
 - If the user is signed in, it loads their profile and renders its children.
 - If not, it calls `keycloak.login()`, which redirects to the Keycloak login page.
@@ -89,9 +105,16 @@ Returns `{ keycloak, userProfile }`:
 - `keycloak`: the [`keycloak-js`](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter) instance, with `token`, `logout()`, `updateToken()`, `hasRealmRole()` and the rest.
 - `userProfile`: the user's `KeycloakProfile` (`username`, `email`, `firstName`, `lastName` and so on). It is `null` for a moment after the first render, while the profile loads.
 
-### `createKeycloakInstance(config?)`
+### `createKeycloakInstance(config)`
 
-The function the provider uses to set up Keycloak. It creates a client, initializes it the same way, and resolves with the instance if the user is signed in. If the user isn't signed in, or setup fails, it rejects with the instance. Pass a `KeycloakConfig` to skip `keycloak.json`.
+The function the provider uses to set up Keycloak. It takes the same `config` as the provider, creates a client, initializes it the same way, and resolves with the instance if the user is signed in. If the user isn't signed in, or setup fails, it rejects with the instance.
+
+## Upgrading from 0.0.5 or earlier
+
+This version moves to `keycloak-js` 26, which no longer loads `keycloak.json` by default. Two changes are needed in apps:
+
+1. **Pass `config` to `KeycloakProvider`.** To keep using your existing `keycloak.json`, change `<KeycloakProvider>` to `<KeycloakProvider config="/keycloak.json">`. The file's format is unchanged. Calls to `createKeycloakInstance()` also need a `config` argument.
+2. **ESM-only.** The package can no longer be loaded with `require()`. Apps that use a bundler aren't affected. Jest needs the setting shown under [Install](#install).
 
 ## Development
 
@@ -100,4 +123,17 @@ npm install
 npm run build   # compiles src/ to dist/
 ```
 
-When a pull request is merged, a GitHub Action bumps the patch version, builds the package and publishes it to GitHub Packages.
+`dist/` is build output and isn't committed. Every pull request and push to `main` is built and tested in CI.
+
+## Releasing
+
+Releases are published from version tags. On an up-to-date `main` with no uncommitted changes:
+
+```sh
+npm version minor            # or patch / major: updates package.json, commits and tags (e.g. v0.1.0)
+git push --follow-tags       # pushes the commit and the tag
+```
+
+Pushing the tag starts the publish workflow. It checks that the tag matches `package.json` and is on `main`, then builds the package and publishes it to GitHub Packages.
+
+While the version is `0.x`, use `minor` for breaking changes and `patch` for everything else.

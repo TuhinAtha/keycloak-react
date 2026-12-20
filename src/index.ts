@@ -1,2 +1,2 @@
-export * from './KeyCloakProvider'
-export * from './useKeycloak'
+export * from './KeyCloakProvider.js'
+export * from './useKeycloak.js'

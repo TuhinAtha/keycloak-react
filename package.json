@@ -2,7 +2,15 @@
   "name": "@tuhinatha/keycloak-react",
   "version": "0.0.5",
   "description": "React components",
+  "type": "module",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "files": [
     "dist"
   ],
@@ -15,7 +23,8 @@
   },
   "scripts": {
     "test": "echo TESTS PASSED",
-    "build": "rimraf dist && tsc -p ."
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p .",
+    "prepublishOnly": "npm run build"
   },
   "author": "tuhinatha",
   "license": "UNLICENSED",
@@ -24,18 +33,17 @@
   },
   "homepage": "https://github.com/tuhinatha/keycloak-react#readme",
   "dependencies": {
-    "keycloak-js": "^19.0.3"
+    "keycloak-js": "^26.2.5"
   },
   "peerDependencies": {
-    "react": "^17.0.0 || ^18.0.0",
-    "react-dom": "^17.0.0 || ^18.0.0"
+    "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^18.0.21",
-    "@types/react-dom": "^18.0.6",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "rimraf": "^3.0.2",
-    "typescript": "^4.8.4"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2"
   }
 }

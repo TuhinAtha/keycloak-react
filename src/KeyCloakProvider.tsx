@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import Keycloak, { KeycloakConfig, KeycloakProfile } from 'keycloak-js'
+import Keycloak from 'keycloak-js'
+import type { KeycloakConfig, KeycloakProfile } from 'keycloak-js'
 
 export const createKeycloakInstance = (
-  config?: KeycloakConfig
+  config: KeycloakConfig | string
 ): Promise<Keycloak> => {
-  let kc: Keycloak
-  if (config) {
-    kc = new Keycloak(config)
-  } else {
-    kc = new Keycloak()
-  }
+  const kc = new Keycloak(config)
 
   return new Promise((resolve, reject) => {
     kc.init({
@@ -40,19 +36,22 @@ export const KeycloakContext = React.createContext<KeycloakContextType | null>(
 )
 
 export type KeycloakProviderPropsType = {
+  /** Keycloak settings, or the URL of a JSON file that holds them (such as '/keycloak.json'). Read once, on mount. */
+  config: KeycloakConfig | string
   children: React.ReactNode
 }
 
 export const KeycloakProvider = ({
+  config,
   children,
-}: KeycloakProviderPropsType): JSX.Element => {
+}: KeycloakProviderPropsType): React.ReactElement => {
   const [keycloak, setKeycloak] = useState<Keycloak | null>(null)
   const [userProfile, setUserProfile] = useState<KeycloakProfile | null>(null)
 
   useEffect(() => {
     const initKeycloak = async () => {
       try {
-        const kc = await createKeycloakInstance()
+        const kc = await createKeycloakInstance(config)
         setKeycloak(kc)
         const profile = await kc.loadUserProfile()
         setUserProfile(profile)
