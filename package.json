@@ -18,7 +18,7 @@
     "build": "rimraf dist && tsc -p ."
   },
   "author": "tuhinatha",
-  "license": "UNLICENCED",
+  "license": "UNLICENSED",
   "bugs": {
     "url": "https://github.com/tuhinatha/keycloak-react/issues"
   },
