@@ -1,7 +1,7 @@
 import { useContext } from "react"
 import { KeycloakContext } from "./KeyCloakProvider"
 
-const useKeycloak = () => {
+export const useKeycloak = () => {
   return useContext(KeycloakContext)
 }
 
