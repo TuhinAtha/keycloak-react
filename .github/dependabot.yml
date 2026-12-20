@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates to build/test tools: one PR a week, no changeset needed.
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    # keycloak-js and major updates get their own PRs. A keycloak-js update changes what users install,
+    # so add a changeset to that PR before merging.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]

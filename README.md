@@ -19,7 +19,9 @@ The token needs the `read:packages` scope. Then install:
 npm install @tuhinatha/keycloak-react
 ```
 
-`react` and `react-dom` (version 17, 18 or 19) are peer dependencies, so your app provides them.
+`react` and `react-dom` (version 17, 18 or 19) are peer dependencies, so your app provides them. CI tests against React 18 and 19.
+
+The provider and hook are client components (marked `'use client'`), so with the Next.js App Router you can render `KeycloakProvider` from a server component such as your root layout.
 
 The package is ESM-only, like `keycloak-js` 26, which it's built on. Bundlers such as Vite and webpack handle that without any setup. If your tests run in Jest, tell it to transform both packages, for example with `transformIgnorePatterns: ['/node_modules/(?!(@tuhinatha/keycloak-react|keycloak-js)/)']`.
 
@@ -47,7 +49,7 @@ or as the URL of a JSON file, such as `config="/keycloak.json"`, where the file 
 }
 ```
 
-In the file, `resource` is the client ID. The provider reads `config` once, when it mounts, so changing the prop later has no effect.
+In the file, `resource` is the client ID. The provider reads its props once, when it mounts, so changing `config` later has no effect.
 
 In Keycloak, set the client up as a public client, with your app's URL in its valid redirect URIs and web origins.
 
@@ -57,57 +59,75 @@ In Keycloak, set the client up as a public client, with your app's URL in its va
 import { KeycloakProvider, useKeycloak } from '@tuhinatha/keycloak-react'
 
 const Profile = () => {
-  const { keycloak, userProfile } = useKeycloak()!
+  const { keycloak, userProfile } = useKeycloak()
 
   return (
     <div>
       <p>Signed in as {userProfile?.username}</p>
-      <button onClick={() => keycloak?.logout()}>Log out</button>
+      <button onClick={() => keycloak.logout()}>Log out</button>
     </div>
   )
 }
 
 const App = () => (
-  <KeycloakProvider config="/keycloak.json">
+  <KeycloakProvider
+    config="/keycloak.json"
+    loadingComponent={<p>Signing in…</p>}
+    errorComponent={<p>Sign-in is unavailable right now.</p>}
+  >
     <Profile />
   </KeycloakProvider>
 )
 ```
 
-`useKeycloak` returns `null` when it's called outside `KeycloakProvider`, which is why its type includes `null`. Inside the provider it always returns a value, so the example uses `!`.
-
 To send the access token to your API:
 
 ```ts
-const { keycloak } = useKeycloak()!
+const { token } = useKeycloak()
 
-await keycloak?.updateToken(30) // refresh the token if it expires within 30 seconds
 fetch('/api/data', {
-  headers: { Authorization: `Bearer ${keycloak?.token}` },
+  headers: { Authorization: `Bearer ${token}` },
 })
 ```
+
+The provider refreshes the token when it expires, and `token` updates when it does, so components using it re-render with the new value. If you need a token that's valid for a minimum time, for example before a long upload, call `await keycloak.updateToken(30)` first.
 
 ## API
 
 ### `<KeycloakProvider config={...}>`
 
-`config` (required) is a `KeycloakConfig` object or the URL of a JSON config file. On mount, the provider starts Keycloak with `onLoad: 'check-sso'` and PKCE (`S256`).
+On mount, the provider starts Keycloak once (also under React Strict Mode):
 
-- If the user is signed in, it loads their profile and renders its children.
+- If the user is signed in, it renders its children and loads their profile.
 - If not, it calls `keycloak.login()`, which redirects to the Keycloak login page.
+- If Keycloak can't be started, for example because the server is unreachable, it renders `errorComponent` and calls `onError`. It does not redirect.
 
-Nothing inside the provider renders until a user is signed in.
+Nothing in `children` renders until a user is signed in. All props except `children` are read once, on mount.
+
+| Prop | Default | |
+|---|---|---|
+| `config` | (required) | A `KeycloakConfig` object, or the URL of a JSON config file. |
+| `initOptions` | | Options for `keycloak.init()`, merged over the defaults `{ onLoad: 'check-sso', pkceMethod: 'S256' }`. |
+| `autoRefreshToken` | `true` | Refresh the access token when it expires. If the refresh fails (the session has ended), redirect to login. |
+| `loadingComponent` | nothing | Rendered while Keycloak starts and while redirecting to login. |
+| `errorComponent` | nothing | Rendered when Keycloak can't be started. |
+| `onError` | | Called with the error when starting Keycloak or loading the profile fails. |
+
+`loadingComponent` and `errorComponent` render before anyone is signed in, so they can't call `useKeycloak`.
 
 ### `useKeycloak()`
 
-Returns `{ keycloak, userProfile }`:
+Returns `{ keycloak, userProfile, token }`:
 
-- `keycloak`: the [`keycloak-js`](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter) instance, with `token`, `logout()`, `updateToken()`, `hasRealmRole()` and the rest.
-- `userProfile`: the user's `KeycloakProfile` (`username`, `email`, `firstName`, `lastName` and so on). It is `null` for a moment after the first render, while the profile loads.
+- `keycloak`: the signed-in [`keycloak-js`](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter) instance, with `logout()`, `updateToken()`, `hasRealmRole()`, `tokenParsed` and the rest.
+- `userProfile`: the user's `KeycloakProfile` (`username`, `email`, `firstName`, `lastName` and so on). It is `null` for a moment after the first render while the profile loads, and stays `null` if loading it fails.
+- `token`: the current access token. It changes when the token is refreshed.
 
-### `createKeycloakInstance(config)`
+It throws an error when called outside `KeycloakProvider`.
 
-The function the provider uses to set up Keycloak. It takes the same `config` as the provider, creates a client, initializes it the same way, and resolves with the instance if the user is signed in. If the user isn't signed in, or setup fails, it rejects with the instance.
+### `createKeycloakInstance(config, initOptions?)`
+
+Creates a Keycloak client and initializes it with the same defaults as the provider. Resolves with the instance if the user is signed in. If the user isn't signed in, or setup fails, it rejects with the instance.
 
 ## Upgrading from 0.0.5 or earlier
 
@@ -120,10 +140,13 @@ Version 0.1.0 moved to `keycloak-js` 26, which no longer loads `keycloak.json` b
 
 ```sh
 npm install
-npm run build   # compiles src/ to dist/
+npm test            # run the tests once (Vitest); npm run test:watch to re-run on changes
+npm run lint        # lint and check formatting (Biome); npm run format fixes what it can
+npm run typecheck   # type-check src/, tests included
+npm run build       # compile src/ to dist/
 ```
 
-`dist/` is build output and isn't committed. Every pull request and push to `main` is built and tested in CI.
+`dist/` is build output and isn't committed. CI runs all of these on every pull request and push to `main`, and runs the tests against both React 18 and 19. Dependabot opens weekly pull requests for dependency and GitHub Actions updates.
 
 ## Releasing
 

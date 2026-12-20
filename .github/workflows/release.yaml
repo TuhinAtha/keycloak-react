@@ -8,9 +8,9 @@ on:
     branches: [main]
 
 permissions:
-  contents: write       # commit version changes, push tags, create GitHub releases
-  pull-requests: write  # open the "Version Packages" pull request
-  packages: write       # publish to GitHub Packages
+  contents: write # commit version changes, push tags, create GitHub releases
+  pull-requests: write # open the "Version Packages" pull request
+  packages: write # publish to GitHub Packages
 
 concurrency:
   group: release
@@ -26,9 +26,9 @@ jobs:
       - name: Use Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@tuhinatha'
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@tuhinatha"
 
       - name: Install
         run: npm ci
