@@ -1,0 +1,47 @@
+name: Release
+
+# On every push to main (a merged pull request), changesets/action either:
+# - opens or updates a "Version Packages" pull request, when there are changesets in .changeset/, or
+# - publishes the package, when that pull request has been merged and the version in package.json is not yet published.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write       # commit version changes, push tags, create GitHub releases
+  pull-requests: write  # open the "Version Packages" pull request
+  packages: write       # publish to GitHub Packages
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@tuhinatha'
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Create release pull request or publish
+        uses: changesets/action@v2.2.0
+        with:
+          version-script: npm run version-packages
+          publish-script: npm run release
+          create-github-releases: true
+        env:
+          # setup-node points npm at GitHub Packages; this is the token it uses to publish.
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

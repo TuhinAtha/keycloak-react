@@ -127,13 +127,12 @@ npm run build   # compiles src/ to dist/
 
 ## Releasing
 
-Releases are published from version tags. On an up-to-date `main` with no uncommitted changes:
+Releases are managed with [Changesets](https://github.com/changesets/changesets) and published by the release workflow.
 
-```sh
-npm version minor            # or patch / major: updates package.json, commits and tags (e.g. v0.1.0)
-git push --follow-tags       # pushes the commit and the tag
-```
-
-Pushing the tag starts the publish workflow. It checks that the tag matches `package.json` and is on `main`, then builds the package and publishes it to GitHub Packages.
+1. **In each pull request that changes the package**, run `npx changeset`. Pick the bump (`patch`, `minor` or `major`) and write a line for the changelog. Commit the file it creates in `.changeset/`. Changes that don't need a release, such as docs or CI, can skip this.
+2. **When the pull request is merged into `main`**, the release workflow opens a "Version Packages" pull request, or updates it if one is already open. That pull request bumps the version in `package.json` and adds the changes to `CHANGELOG.md`. It collects every changeset merged since the last release.
+3. **When you merge the "Version Packages" pull request**, the workflow builds the package, publishes it to GitHub Packages, and creates a `v<version>` git tag and GitHub release.
 
 While the version is `0.x`, use `minor` for breaking changes and `patch` for everything else.
+
+Don't run `npm version` or publish by hand: the workflow publishes whatever version is in `package.json` if it isn't on the registry yet.
