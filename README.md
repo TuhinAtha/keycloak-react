@@ -111,7 +111,7 @@ The function the provider uses to set up Keycloak. It takes the same `config` as
 
 ## Upgrading from 0.0.5 or earlier
 
-This version moves to `keycloak-js` 26, which no longer loads `keycloak.json` by default. Two changes are needed in apps:
+Version 0.1.0 moved to `keycloak-js` 26, which no longer loads `keycloak.json` by default. Two changes are needed in apps:
 
 1. **Pass `config` to `KeycloakProvider`.** To keep using your existing `keycloak.json`, change `<KeycloakProvider>` to `<KeycloakProvider config="/keycloak.json">`. The file's format is unchanged. Calls to `createKeycloakInstance()` also need a `config` argument.
 2. **ESM-only.** The package can no longer be loaded with `require()`. Apps that use a bundler aren't affected. Jest needs the setting shown under [Install](#install).
