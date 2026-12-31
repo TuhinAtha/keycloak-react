@@ -1,5 +1,11 @@
 # @tuhinatha/keycloak-react
 
+## 1.0.0
+
+### Major Changes
+
+- c05bfd7: Add MIT licence
+
 ## 0.2.0
 
 ### Minor Changes
