@@ -1,7 +1,7 @@
 {
   "name": "@tuhinatha/keycloak-react",
   "version": "0.2.0",
-  "description": "React components",
+  "description": "React provider and hook for Keycloak login",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -33,7 +33,7 @@
     "release": "npm run build && changeset publish"
   },
   "author": "tuhinatha",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/tuhinatha/keycloak-react/issues"
   },
