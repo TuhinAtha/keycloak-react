@@ -159,3 +159,7 @@ Releases are managed with [Changesets](https://github.com/changesets/changesets)
 While the version is `0.x`, use `minor` for breaking changes and `patch` for everything else.
 
 Don't run `npm version` or publish by hand: the workflow publishes whatever version is in `package.json` if it isn't on the registry yet.
+
+## License
+
+[MIT](LICENSE)
